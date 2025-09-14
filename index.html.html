@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>App Vectores - Nycoll Rivera</title>
+
+  <!-- Fuente Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+  <style>
+    :root {
+      --color-primario: #9ab6f2;
+      --color-secundario: #c7a8f9;
+      --color-fondo: #f4f0ff;
+      --color-texto: #2d2d2d;
+      --color-boton: #9ab6f2;
+      --color-boton-hover: #7b95cc;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--color-fondo);
+      font-family: Arial, sans-serif;
+      color: var(--color-texto);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 820px;
+      background: white;
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      text-align: center;
+      position: relative;
+    }
+
+    h1, h2 {
+      font-family: 'Poppins', sans-serif;
+      margin: 10px 0;
+      color: var(--color-secundario);
+    }
+    h1 { font-size: 1.9rem; }
+    h2 { font-size: 1.1rem; }
+
+    .top-right-select {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    input[type=number] {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 8px;
+      border: 1px solid #dcdcdc;
+      width: 80px;
+      text-align: center;
+      font-size: 1rem;
+    }
+
+    button {
+      background: var(--color-boton);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background .18s ease;
+      min-width: 140px;
+    }
+    button:hover { background: var(--color-boton-hover); }
+
+    #resultsBox {
+      margin-top: 14px;
+      text-align: left;
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    #plot {
+      margin-top: 14px;
+      width: 100%;
+      height: 400px;
+    }
+
+    #msgInvalid {
+      color: #b00;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* ----------- Responsive para celular ----------- */
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+
+      .container {
+        padding: 15px;
+      }
+
+      h1 { font-size: 1.5rem; }
+      h2 { font-size: 1rem; }
+
+      .row {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      input[type=number] {
+        width: 100%;
+        max-width: 200px;
+      }
+
+      button {
+        width: 100%;
+        margin-top: 6px;
+      }
+
+      #plot {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="intro">
+    <div class="top-right-select">
+      <select id="lang-start" onchange="cambiarIdioma(this.value)">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <h1 id="intro-title">App para Producto Punto y Producto Cruz</h1>
+    <h2>Nycoll Rivera — Código: 202512011</h2>
+    <button id="startBtn" onclick="startApp()">Comenzar</button>
+  </div>
+
+  <div class="container" id="app" style="display:none;">
+    <div class="top-right-select">
+      <select id="lang-app" onchange="cambiarIdioma(this.value)">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <h1 id="main-title">Cálculo de Vectores</h1>
+    <p id="main-sub">Ingresa las componentes de los vectores A y B:</p>
+
+    <div class="row">
+      <div><strong>Vector A:</strong></div>
+      <input id="ax" type="number" placeholder="Ax" step="any">
+      <input id="ay" type="number" placeholder="Ay" step="any">
+      <input id="az" type="number" placeholder="Az" step="any">
+    </div>
+
+    <div class="row">
+      <div><strong>Vector B:</strong></div>
+      <input id="bx" type="number" placeholder="Bx" step="any">
+      <input id="by" type="number" placeholder="By" step="any">
+      <input id="bz" type="number" placeholder="Bz" step="any">
+    </div>
+
+    <div class="row">
+      <button onclick="calcularPunto()" id="btn-dot">Producto Punto</button>
+      <button onclick="calcularCruz()" id="btn-cross">Producto Cruz</button>
+    </div>
+
+    <div id="resultsBox">
+      <h2 id="resultsTitle">Resultados:</h2>
+      <div id="resultado"></div>
+      <div id="explicacion" style="margin-top:8px;"></div>
+      <div id="msgInvalid"></div>
+    </div>
+
+    <div id="plot"></div>
+  </div>
+
+<script>
+  // funciones de utilidad
+  function roundIfNeeded(n){
+    if (!isFinite(n)) return n;
+    if (Math.abs(n) < 1e-9) return 0;
+    if (Math.abs(n - Math.round(n)) < 1e-9) return Math.round(n);
+    return parseFloat(n.toFixed(4));
+  }
+
+  function formatoVector(i,j,k){
+    const Ii = roundIfNeeded(i);
+    const Jj = roundIfNeeded(j);
+    const Kk = roundIfNeeded(k);
+    const partI = `${Ii}i`;
+    const signJ = (Jj >= 0) ? '+ ' : '- ';
+    const signK = (Kk >= 0) ? '+ ' : '- ';
+    const partJ = `${signJ}${Math.abs(Jj)}j`;
+    const partK = `${signK}${Math.abs(Kk)}k`;
+    return `${partI} ${partJ} ${partK}`.replace(/\+\s-/, '- ');
+  }
+
+  function parseInput(id){
+    const raw = document.getElementById(id).value;
+    if (!raw) return 0;
+    const s = String(raw).trim().replace(',', '.');
+    const v = parseFloat(s);
+    if (isNaN(v)){
+      document.getElementById('msgInvalid').innerText = "Entrada inválida.";
+      return NaN;
+    }
+    document.getElementById('msgInvalid').innerText = "";
+    return v;
+  }
+
+  // textos
+  let idioma = 'es';
+  const textos = {
+    es: {
+      introTitle: "App para Producto Punto y Producto Cruz",
+      start: "Comenzar",
+      mainTitle: "Cálculo de Vectores",
+      mainSub: "Ingresa las componentes de los vectores A y B:",
+      dot: "Producto Punto",
+      cross: "Producto Cruz",
+      results: "Resultados:",
+      dotExp: (ax,ay,az,bx,by,bz,producto) => 
+        `A · B = (${ax}×${bx}) + (${ay}×${by}) + (${az}×${bz}) = <b>${roundIfNeeded(producto)}</b>`,
+      crossExp: (cx,cy,cz) => 
+        `A × B = (Ay·Bz - Az·By, Az·Bx - Ax·Bz, Ax·By - Ay·Bx) = <b>${formatoVector(cx,cy,cz)}</b>`
+    },
+    en: {
+      introTitle: "App for Dot Product and Cross Product",
+      start: "Start",
+      mainTitle: "Vector Calculator",
+      mainSub: "Enter the components of vectors A and B:",
+      dot: "Dot Product",
+      cross: "Cross Product",
+      results: "Results:",
+      dotExp: (ax,ay,az,bx,by,bz,producto) => 
+        `A · B = (${ax}×${bx}) + (${ay}×${by}) + (${az}×${bz}) = <b>${roundIfNeeded(producto)}</b>`,
+      crossExp: (cx,cy,cz) => 
+        `A × B = (Ay·Bz - Az·By, Az·Bx - Ax·Bz, Ax·By - Ay·Bx) = <b>${formatoVector(cx,cy,cz)}</b>`
+    }
+  };
+
+  function cambiarIdioma(lang){
+    idioma = lang;
+    document.getElementById('intro-title').innerHTML = textos[lang].introTitle;
+    document.getElementById('startBtn').innerText = textos[lang].start;
+    document.getElementById('main-title').innerHTML = textos[lang].mainTitle;
+    document.getElementById('main-sub').innerHTML = textos[lang].mainSub;
+    document.getElementById('btn-dot').innerText = textos[lang].dot;
+    document.getElementById('btn-cross').innerText = textos[lang].cross;
+    document.getElementById('resultsTitle').innerText = textos[lang].results;
+  }
+
+  function startApp(){
+    document.getElementById('intro').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  }
+
+  // cálculos
+  function calcularPunto(){
+    const ax = parseInput('ax'); if (isNaN(ax)) return;
+    const ay = parseInput('ay'); if (isNaN(ay)) return;
+    const az = parseInput('az'); if (isNaN(az)) return;
+    const bx = parseInput('bx'); if (isNaN(bx)) return;
+    const by = parseInput('by'); if (isNaN(by)) return;
+    const bz = parseInput('bz'); if (isNaN(bz)) return;
+
+    const producto = ax*bx + ay*by + az*bz;
+    document.getElementById('resultado').innerHTML = `<b>${textos[idioma].dot}:</b> ${roundIfNeeded(producto)}`;
+    document.getElementById('explicacion').innerHTML = textos[idioma].dotExp(ax,ay,az,bx,by,bz,producto);
+
+    graficarVectores(ax,ay,az,bx,by,bz,null);
+  }
+
+  function calcularCruz(){
+    const ax = parseInput('ax'); if (isNaN(ax)) return;
+    const ay = parseInput('ay'); if (isNaN(ay)) return;
+    const az = parseInput('az'); if (isNaN(az)) return;
+    const bx = parseInput('bx'); if (isNaN(bx)) return;
+    const by = parseInput('by'); if (isNaN(by)) return;
+    const bz = parseInput('bz'); if (isNaN(bz)) return;
+
+    const cx = ay*bz - az*by;
+    const cy = az*bx - ax*bz;
+    const cz = ax*by - ay*bx;
+
+    document.getElementById('resultado').innerHTML = `<b>${textos[idioma].cross}:</b> ${formatoVector(cx,cy,cz)}`;
+    document.getElementById('explicacion').innerHTML = textos[idioma].crossExp(cx,cy,cz);
+
+    graficarVectores(ax,ay,az,bx,by,bz,[cx,cy,cz]);
+  }
+
+  function graficarVectores(ax,ay,az,bx,by,bz,c=null){
+    const colorA = 'rgb(154,182,242)';
+    const colorB = 'rgb(199,168,249)';
+    const colorC = 'rgb(100,200,120)';
+
+    const traceA = {type:'scatter3d',mode:'lines+markers',x:[0,ax],y:[0,ay],z:[0,az],line:{color:colorA,width:6},marker:{color:colorA,size:4},name:'Vector A'};
+    const traceB = {type:'scatter3d',mode:'lines+markers',x:[0,bx],y:[0,by],z:[0,bz],line:{color:colorB,width:6},marker:{color:colorB,size:4},name:'Vector B'};
+    const data = [traceA, traceB];
+
+    if (c){
+      data.push({type:'scatter3d',mode:'lines+markers',x:[0,c[0]],y:[0,c[1]],z:[0,c[2]],line:{color:colorC,width:6},marker:{color:colorC,size:4},name:'A × B'});
+    }
+
+    const layout = {
+      margin:{l:0,r:0,b:0,t:0},
+      paper_bgcolor:'white',
+      scene:{xaxis:{title:'X',gridcolor:'#e6e6e6',backgroundcolor:'white'},yaxis:{title:'Y',gridcolor:'#e6e6e6',backgroundcolor:'white'},zaxis:{title:'Z',gridcolor:'#e6e6e6',backgroundcolor:'white'},bgcolor:'white'}
+    };
+
+    Plotly.newPlot('plot',data,layout,{responsive:true});
+  }
+
+  cambiarIdioma('es');
+</script>
+</body>
+</html>
+
+
+
+
+
